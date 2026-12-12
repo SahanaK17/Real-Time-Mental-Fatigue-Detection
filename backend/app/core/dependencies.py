@@ -12,16 +12,22 @@ from app.core.security import verify_token
 from app.db.models import User, UserRole
 from app.db.session import get_db
 
-security = HTTPBearer()
-
+security = HTTPBearer(auto_error=False)
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Validate JWT and return the current user."""
-    token = credentials.credentials
 
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = credentials.credentials
     try:
         payload = verify_token(token)
     except JWTError:
