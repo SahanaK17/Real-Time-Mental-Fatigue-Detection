@@ -20,14 +20,22 @@ from app.core.config import settings
 logger = structlog.get_logger(__name__)
 
 # ── Engine ────────────────────────────────────────────────
-engine: AsyncEngine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DEBUG,
-    pool_size=settings.DATABASE_POOL_SIZE,
-    max_overflow=settings.DATABASE_MAX_OVERFLOW,
-    pool_pre_ping=True,  # Verify connections before use
-    pool_recycle=3600,  # Recycle connections every hour
-)
+if settings.DATABASE_URL.startswith("sqlite"):
+    # SQLite uses NullPool; PostgreSQL pool settings are not applicable.
+    engine: AsyncEngine = create_async_engine(
+        settings.DATABASE_URL,
+        echo=settings.DEBUG,
+    )
+else:
+    # Production database (PostgreSQL)
+    engine: AsyncEngine = create_async_engine(
+        settings.DATABASE_URL,
+        echo=settings.DEBUG,
+        pool_size=settings.DATABASE_POOL_SIZE,
+        max_overflow=settings.DATABASE_MAX_OVERFLOW,
+        pool_pre_ping=True,
+        pool_recycle=3600,
+    )
 
 # ── Session Factory ───────────────────────────────────────
 AsyncSessionLocal = async_sessionmaker(
