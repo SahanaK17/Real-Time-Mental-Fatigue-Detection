@@ -19,10 +19,8 @@ Privacy guarantees:
 """
 
 import queue
-import threading
 import time
 from dataclasses import dataclass, field
-from typing import Optional
 
 import structlog
 
@@ -49,7 +47,7 @@ class KeyboardCollector:
     def __init__(self, event_queue: queue.Queue):
         self._queue = event_queue
         self._listener = None
-        self._last_press_time: Optional[float] = None
+        self._last_press_time: float | None = None
         self._is_running = False
 
     def start(self):

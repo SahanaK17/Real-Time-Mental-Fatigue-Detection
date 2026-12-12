@@ -19,12 +19,11 @@ Usage:
 
 import argparse
 import os
-import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from datetime import datetime
 
 # ── Scientific Distributions ──────────────────────────────
 #
@@ -433,11 +432,11 @@ class FatigueDatasetGenerator:
         print(f"   Rows: {len(df):,}")
         print(f"   Columns: {len(df.columns)}")
         print(f"   File size: {os.path.getsize(output_path) / 1024 / 1024:.1f} MB")
-        print(f"\n   Label distribution:")
+        print("\n   Label distribution:")
         print(f"   {df['fatigue_label'].value_counts().to_dict()}")
-        print(f"\n   Fatigue level distribution:")
+        print("\n   Fatigue level distribution:")
         print(f"   {df['fatigue_level'].value_counts().to_dict()}")
-        print(f"\n   Feature statistics:")
+        print("\n   Feature statistics:")
         print(
             df[["typing_speed_wpm", "error_rate", "mouse_speed_px_s", "idle_time_keyboard_s"]]
             .describe()

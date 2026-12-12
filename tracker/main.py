@@ -10,24 +10,24 @@ Usage:
 
 import argparse
 import asyncio
+import json
 import queue
+import random
 import signal
 import sys
 import time
 from pathlib import Path
-from threading import Thread, Event
+from threading import Event, Thread
 
 import requests
 import structlog
-import json
-import random
 
 # Add tracker dir to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from tracker.aggregator import FeatureAggregator
 from tracker.keyboard_collector import KeyboardCollector
 from tracker.mouse_collector import MouseCollector
-from tracker.aggregator import FeatureAggregator
 
 logger = structlog.get_logger(__name__)
 

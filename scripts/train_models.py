@@ -21,7 +21,7 @@ import json
 import os
 import warnings
 from pathlib import Path
-from typing import Dict, Tuple, Any
+from typing import Any
 
 import joblib
 import numpy as np
@@ -29,16 +29,14 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
+    accuracy_score,
     classification_report,
-    confusion_matrix,
     f1_score,
     roc_auc_score,
-    accuracy_score,
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
-from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
-from sklearn.pipeline import Pipeline
 
 warnings.filterwarnings("ignore")
 
@@ -78,7 +76,7 @@ TARGET_SCORE = "fatigue_score"
 # ── Preprocessing ─────────────────────────────────────────
 
 
-def load_and_preprocess(data_path: str) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
+def load_and_preprocess(data_path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
     """Load dataset, handle missing values, engineer features."""
     print(f"\n📂 Loading data from {data_path}...")
     df = pd.read_csv(data_path)
@@ -129,7 +127,7 @@ def load_and_preprocess(data_path: str) -> Tuple[pd.DataFrame, pd.DataFrame, pd.
 # ── Model Definitions ─────────────────────────────────────
 
 
-def get_models() -> Dict[str, Any]:
+def get_models() -> dict[str, Any]:
     """Return all models to train and compare."""
     models = {}
 
@@ -220,9 +218,9 @@ def get_models() -> Dict[str, Any]:
 def train_and_evaluate(
     X: pd.DataFrame,
     y: pd.Series,
-    models: Dict,
+    models: dict,
     output_dir: str,
-) -> Dict[str, Dict]:
+) -> dict[str, dict]:
     """
     Train all models with cross-validation, compare on test set.
     Returns evaluation results for each model.
@@ -260,7 +258,7 @@ def train_and_evaluate(
 
         # For SVM, use a subset (too slow on full dataset)
         if name == "svm" and len(X_tr) > 20000:
-            print(f"   ⚡ SVM: using 20,000 sample subset for speed")
+            print("   ⚡ SVM: using 20,000 sample subset for speed")
             idx = np.random.RandomState(42).choice(len(X_tr), 20000, replace=False)
             X_tr_fit = X_tr.iloc[idx]
             y_tr_fit = y_train.iloc[idx]
@@ -269,7 +267,7 @@ def train_and_evaluate(
             y_tr_fit = y_train
 
         # Cross-validation
-        print(f"   Running 5-fold CV...")
+        print("   Running 5-fold CV...")
         cv_scores = cross_val_score(model, X_tr_fit, y_tr_fit, cv=cv, scoring="f1", n_jobs=-1)
         print(f"   CV F1: {cv_scores.mean():.4f} ± {cv_scores.std():.4f}")
 
@@ -287,7 +285,7 @@ def train_and_evaluate(
         print(f"   Test Accuracy: {acc:.4f}")
         print(f"   Test F1 (weighted): {f1:.4f}")
         print(f"   Test ROC-AUC: {auc:.4f}")
-        print(f"   Classification Report:")
+        print("   Classification Report:")
         # Print indented report
         report = classification_report(y_test, y_pred, target_names=["Alert", "Fatigued"])
         for line in report.split("\n"):
@@ -309,11 +307,11 @@ def train_and_evaluate(
 # ── Model Selection ───────────────────────────────────────
 
 
-def select_best_model(results: Dict) -> str:
+def select_best_model(results: dict) -> str:
     """Select the best model by composite score (0.6*F1 + 0.4*AUC)."""
     scores = {name: 0.6 * r["test_f1"] + 0.4 * r["test_auc"] for name, r in results.items()}
     best = max(scores, key=scores.get)
-    print(f"\n🏆 Model Comparison:")
+    print("\n🏆 Model Comparison:")
     print("-" * 50)
     for name, score in sorted(scores.items(), key=lambda x: x[1], reverse=True):
         indicator = "★ BEST" if name == best else "      "
@@ -360,7 +358,7 @@ def compute_shap_analysis(model, X_sample: pd.DataFrame, output_dir: str, model_
         importance_path = os.path.join(output_dir, f"shap_importance_{model_name}.csv")
         feature_importance.to_csv(importance_path, index=False)
 
-        print(f"   Top 10 most impactful features:")
+        print("   Top 10 most impactful features:")
         print(feature_importance.head(10).to_string(index=False))
         print(f"   SHAP importance saved to: {importance_path}")
 

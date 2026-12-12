@@ -6,9 +6,7 @@ Collects mouse movement, clicks, and scroll events via pynput.
 
 import queue
 import time
-import math
 from dataclasses import dataclass, field
-from typing import Optional, Tuple
 
 
 @dataclass
@@ -52,8 +50,8 @@ class MouseCollector:
         self._scroll_queue = scroll_queue
         self._listener = None
         self._is_running = False
-        self._last_click_time: Optional[float] = None
-        self._last_click_pos: Optional[Tuple[float, float]] = None
+        self._last_click_time: float | None = None
+        self._last_click_pos: tuple[float, float] | None = None
         self._double_click_threshold = 0.3  # seconds
 
     def start(self):
@@ -69,8 +67,10 @@ class MouseCollector:
             self._listener.start()
             self._is_running = True
 
-        except ImportError:
-            raise ImportError("pynput not installed. Run: pip install pynput")
+        except ImportError as err:
+           raise ImportError(
+                      "pynput not installed. Run: pip install pynput"
+           ) from err
 
     def stop(self):
         """Stop mouse listener."""

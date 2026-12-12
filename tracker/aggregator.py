@@ -8,10 +8,8 @@ All computations happen locally before any data is transmitted.
 """
 
 import math
-import queue
 import time
-from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -98,12 +96,12 @@ class FeatureAggregator:
         self._session_start = time.time()
 
         # Sliding state for inter-event calculations
-        self._last_key_press_time: Optional[float] = None
-        self._last_key_release_time: Optional[float] = None
-        self._press_release_pairs: List[Tuple[float, float]] = []  # (press, release) tuples
-        self._flight_times: List[float] = []
-        self._prev_mouse_pos: Optional[Tuple[float, float]] = None
-        self._prev_mouse_time: Optional[float] = None
+        self._last_key_press_time: float | None = None
+        self._last_key_release_time: float | None = None
+        self._press_release_pairs: list[tuple[float, float]] = []  # (press, release) tuples
+        self._flight_times: list[float] = []
+        self._prev_mouse_pos: tuple[float, float] | None = None
+        self._prev_mouse_time: float | None = None
         self._prev_mouse_speed: float = 0.0
 
     def aggregate(
