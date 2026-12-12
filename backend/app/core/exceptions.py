@@ -186,6 +186,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        import traceback
+        with open("crash.log", "w") as f:
+            traceback.print_exc(file=f)
         request_id = getattr(request.state, "request_id", None)
         logger.exception(
             "Unhandled exception",

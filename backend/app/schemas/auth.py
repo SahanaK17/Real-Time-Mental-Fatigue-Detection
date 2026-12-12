@@ -1,9 +1,9 @@
 #
 # Missing schemas: UserResponse and UserUpdateRequest
 #
-from pydantic import BaseModel, EmailStr
-from typing import Optional
 from uuid import UUID
+
+from pydantic import BaseModel, EmailStr
 
 
 class UserResponse(BaseModel):
@@ -12,8 +12,8 @@ class UserResponse(BaseModel):
     username: str
     full_name: str
     role: str
-    department: Optional[str] = None
-    job_title: Optional[str] = None
+    department: str | None = None
+    job_title: str | None = None
     is_active: bool
     is_verified: bool
 
@@ -46,20 +46,20 @@ class SignupRequest(BaseModel):
     username: str
     password: str
     full_name: str
-    role: Optional[str] = None
-    department: Optional[str] = None
-    job_title: Optional[str] = None
+    role: str | None = None
+    department: str | None = None
+    job_title: str | None = None
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str
-    expires_in: Optional[int] = None
+    expires_in: int | None = None
 
 
 class UserUpdateRequest(BaseModel):
-    full_name: Optional[str] = None
-    department: Optional[str] = None
-    job_title: Optional[str] = None
-    fatigue_threshold: Optional[float] = None
-    notification_preferences: Optional[dict] = None
+    full_name: str | None = None
+    department: str | None = None
+    job_title: str | None = None
+    fatigue_threshold: float | None = None
+    notification_preferences: dict | None = None

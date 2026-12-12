@@ -6,7 +6,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Brain, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import type { AxiosError } from 'axios';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');

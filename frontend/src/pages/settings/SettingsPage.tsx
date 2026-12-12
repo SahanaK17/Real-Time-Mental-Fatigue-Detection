@@ -1,7 +1,6 @@
 /** Settings & 404 pages */
 import { motion } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
-import { Link } from 'react-router-dom';
 
 export function SettingsPage() {
   const { user } = useAuthStore();

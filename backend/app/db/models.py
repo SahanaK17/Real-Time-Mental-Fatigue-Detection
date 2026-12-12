@@ -13,9 +13,9 @@ Normalized PostgreSQL schema with all entities:
 
 import enum
 import uuid
-from datetime import datetime, timezone
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Column,
@@ -23,12 +23,10 @@ from sqlalchemy import (
     Enum,
     Float,
     ForeignKey,
+    Index,
     Integer,
-    JSON,
     String,
     Text,
-    UniqueConstraint,
-    Index,
     types,
 )
 from sqlalchemy.orm import relationship
@@ -69,18 +67,18 @@ class UUID(types.TypeDecorator):
         return value
 
 
-from app.db.base import Base
+from app.db.base import Base  # noqa: E402
 
 # ── Enums ──────────────────────────────────────────────────
 
 
-class UserRole(str, enum.Enum):
+class UserRole(str, enum.Enum):  # noqa: UP042
     ADMIN = "admin"
     EMPLOYEE = "employee"
     RESEARCHER = "researcher"
 
 
-class FatigueLevel(str, enum.Enum):
+class FatigueLevel(str, enum.Enum):  # noqa: UP042
     ALERT = "alert"
     MILD = "mild"
     MODERATE = "moderate"
@@ -88,13 +86,13 @@ class FatigueLevel(str, enum.Enum):
     CRITICAL = "critical"
 
 
-class SessionStatus(str, enum.Enum):
+class SessionStatus(str, enum.Enum):  # noqa: UP042
     ACTIVE = "active"
     COMPLETED = "completed"
     INTERRUPTED = "interrupted"
 
 
-class NotificationType(str, enum.Enum):
+class NotificationType(str, enum.Enum):  # noqa: UP042
     FATIGUE_ALERT = "fatigue_alert"
     HIGH_RISK = "high_risk"
     BREAK_REMINDER = "break_reminder"
@@ -102,7 +100,7 @@ class NotificationType(str, enum.Enum):
     SYSTEM = "system"
 
 
-class NotificationChannel(str, enum.Enum):
+class NotificationChannel(str, enum.Enum):  # noqa: UP042
     BROWSER = "browser"
     EMAIL = "email"
     IN_APP = "in_app"

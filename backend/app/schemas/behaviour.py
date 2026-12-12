@@ -3,7 +3,6 @@ Pydantic Schemas — Behaviour Snapshots
 """
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -11,23 +10,23 @@ from pydantic import BaseModel, Field
 
 class BehaviourSnapshotCreate(BaseModel):
     session_id: UUID
-    captured_at: Optional[datetime] = None
+    captured_at: datetime | None = None
 
     # Keyboard
-    typing_speed_wpm: Optional[float] = Field(default=None, ge=0, le=500)
-    typing_speed_cpm: Optional[float] = Field(default=None, ge=0, le=3000)
-    key_hold_time_ms: Optional[float] = Field(default=None, ge=0, le=5000)
-    flight_time_ms: Optional[float] = Field(default=None, ge=0, le=10000)
+    typing_speed_wpm: float | None = Field(default=None, ge=0, le=500)
+    typing_speed_cpm: float | None = Field(default=None, ge=0, le=3000)
+    key_hold_time_ms: float | None = Field(default=None, ge=0, le=5000)
+    flight_time_ms: float | None = Field(default=None, ge=0, le=10000)
     backspace_count: int = Field(default=0, ge=0)
     error_rate: float = Field(default=0.0, ge=0, le=1)
     idle_time_keyboard_s: float = Field(default=0.0, ge=0)
-    typing_burst_score: Optional[float] = Field(default=None, ge=0)
-    typing_rhythm_variance: Optional[float] = Field(default=None, ge=0)
+    typing_burst_score: float | None = Field(default=None, ge=0)
+    typing_rhythm_variance: float | None = Field(default=None, ge=0)
     total_keystrokes: int = Field(default=0, ge=0)
 
     # Mouse
-    mouse_speed_px_s: Optional[float] = Field(default=None, ge=0)
-    mouse_acceleration: Optional[float] = None
+    mouse_speed_px_s: float | None = Field(default=None, ge=0)
+    mouse_acceleration: float | None = None
     mouse_distance_px: float = Field(default=0.0, ge=0)
     click_frequency: float = Field(default=0.0, ge=0)
     double_click_count: int = Field(default=0, ge=0)
@@ -41,7 +40,7 @@ class BehaviourSnapshotCreate(BaseModel):
     # Combined
     total_idle_time_s: float = Field(default=0.0, ge=0)
     session_elapsed_s: int = Field(default=0, ge=0)
-    time_of_day_hour: Optional[float] = Field(default=None, ge=0, le=24)
+    time_of_day_hour: float | None = Field(default=None, ge=0, le=24)
 
     model_config = {
         "json_schema_extra": {
@@ -67,11 +66,11 @@ class BehaviourSnapshotResponse(BaseModel):
     session_id: str
     user_id: str
     captured_at: datetime
-    typing_speed_wpm: Optional[float]
-    key_hold_time_ms: Optional[float]
-    flight_time_ms: Optional[float]
+    typing_speed_wpm: float | None
+    key_hold_time_ms: float | None
+    flight_time_ms: float | None
     error_rate: float
-    mouse_speed_px_s: Optional[float]
+    mouse_speed_px_s: float | None
     mouse_distance_px: float
     click_frequency: float
     total_idle_time_s: float

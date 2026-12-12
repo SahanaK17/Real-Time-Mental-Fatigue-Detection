@@ -7,20 +7,18 @@ GET  /behaviour/current   — Get most recent snapshot for active session
 """
 
 from datetime import datetime
-from typing import List, Optional
-from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_user
-from app.db.models import BehaviourSnapshot, TrackerSession, User, SessionStatus
+from app.db.models import BehaviourSnapshot, SessionStatus, TrackerSession, User
 from app.db.session import get_db
 from app.schemas.behaviour import BehaviourSnapshotCreate, BehaviourSnapshotResponse
 from app.services.prediction_service import PredictionService
 from app.websocket.manager import ws_manager
-from sqlalchemy import select
 
 logger = structlog.get_logger(__name__)
 router = APIRouter()
@@ -103,7 +101,7 @@ async def submit_snapshot(
     summary="Submit multiple snapshots in one request (batch upload)",
 )
 async def submit_batch(
-    snapshots: List[BehaviourSnapshotCreate],
+    snapshots: list[BehaviourSnapshotCreate],
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):

@@ -1,15 +1,16 @@
 """Admin API — User management, reports, high risk monitoring."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func, desc
-from sqlalchemy.ext.asyncio import AsyncSession
-import io
 import csv
-from fastapi.responses import StreamingResponse
-from datetime import datetime, timedelta, timezone
+import io
+from datetime import UTC, datetime, timedelta
 
-from app.core.dependencies import get_current_user, require_admin
-from app.db.models import User, FatiguePrediction, TrackerSession
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import require_admin
+from app.db.models import FatiguePrediction, TrackerSession, User
 from app.db.session import get_db
 
 router = APIRouter()
@@ -57,9 +58,9 @@ async def get_high_risk_users(
     admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    cutoff = datetime.now(UTC) - timedelta(hours=24)
 
     result = await db.execute(
         select(
@@ -101,9 +102,9 @@ async def get_admin_stats(
     admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     today = now - timedelta(hours=24)
 
     total_users = (await db.execute(select(func.count(User.id)))).scalar()
@@ -167,7 +168,7 @@ async def export_csv(
         iter([output.getvalue()]),
         media_type="text/csv",
         headers={
-            "Content-Disposition": f"attachment; filename=fatigue_export_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv"
+            "Content-Disposition": f"attachment; filename=fatigue_export_{datetime.now(UTC).strftime('%Y%m%d')}.csv"
         },
     )
 
@@ -177,11 +178,11 @@ async def export_pdf(
     admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    from reportlab.pdfgen import canvas
     from reportlab.lib.pagesizes import letter
+    from reportlab.pdfgen import canvas
 
     # Get stats
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     today = now - timedelta(hours=24)
     total_users = (await db.execute(select(func.count(User.id)))).scalar()
     predictions_today = (

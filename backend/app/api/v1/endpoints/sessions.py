@@ -1,15 +1,14 @@
 """Sessions API endpoints."""
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, desc, update
+from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_user
-from app.db.models import User, TrackerSession, SessionStatus
+from app.db.models import SessionStatus, TrackerSession, User
 from app.db.session import get_db
 
 logger = structlog.get_logger(__name__)
@@ -18,9 +17,9 @@ router = APIRouter()
 
 @router.post("/start", summary="Start a new tracking session")
 async def start_session(
-    hostname: Optional[str] = None,
-    os_platform: Optional[str] = None,
-    tracker_version: Optional[str] = None,
+    hostname: str | None = None,
+    os_platform: str | None = None,
+    tracker_version: str | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -30,7 +29,7 @@ async def start_session(
         .where(
             TrackerSession.user_id == current_user.id, TrackerSession.status == SessionStatus.ACTIVE
         )
-        .values(status=SessionStatus.INTERRUPTED, ended_at=datetime.now(timezone.utc))
+        .values(status=SessionStatus.INTERRUPTED, ended_at=datetime.now(UTC))
     )
 
     session = TrackerSession(
@@ -47,6 +46,7 @@ async def start_session(
     return {
         "id": str(session.id),
         "status": session.status.value,
+        "is_active": session.status == SessionStatus.ACTIVE,
         "started_at": session.started_at.isoformat(),
     }
 
@@ -69,8 +69,12 @@ async def end_session(
         return {"message": "No active session"}
 
     session.status = SessionStatus.COMPLETED
-    session.ended_at = datetime.now(timezone.utc)
-    session.duration_seconds = int((session.ended_at - session.started_at).total_seconds())
+    ended_at = datetime.now(UTC)
+    started_at = session.started_at
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=UTC)
+    session.ended_at = ended_at
+    session.duration_seconds = int((ended_at - started_at).total_seconds())
     await db.commit()
 
     return {

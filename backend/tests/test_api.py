@@ -5,12 +5,10 @@ Covers: authentication, behaviour ingestion, analytics,
         ML inference fallback, and WebSocket authentication.
 """
 
-import asyncio
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
-import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -27,9 +25,12 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
+
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def create_test_tables():
     """Create all tables in the test database before the test session."""
+    # Import models first so they register with Base.metadata.
+    import app.db.models  # noqa: F401
     from app.db.base import Base
 
     async with test_engine.begin() as conn:
@@ -42,8 +43,8 @@ async def create_test_tables():
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:
     """Return an async test client with DB override applied."""
-    from app.main import app
     from app.db.session import get_db
+    from app.main import app
 
     app.dependency_overrides[get_db] = override_get_db
 

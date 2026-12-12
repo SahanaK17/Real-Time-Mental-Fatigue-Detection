@@ -5,9 +5,6 @@ Manages per-user WebSocket connections with Redis Pub/Sub
 for scalable real-time broadcast across multiple workers.
 """
 
-import asyncio
-import json
-from typing import Dict, Set
 
 import structlog
 from fastapi import WebSocket
@@ -27,7 +24,7 @@ class WebSocketManager:
 
     def __init__(self):
         # user_id -> set of WebSocket connections
-        self._connections: Dict[str, Set[WebSocket]] = {}
+        self._connections: dict[str, set[WebSocket]] = {}
         self._redis_subscriber = None
 
     async def connect(self, websocket: WebSocket, user_id: str) -> None:

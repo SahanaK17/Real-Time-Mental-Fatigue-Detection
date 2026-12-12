@@ -8,16 +8,15 @@ GET /analytics/heatmap   — Hourly fatigue heatmap (for visualization)
 GET /analytics/summary   — Overall summary stats
 """
 
-from datetime import datetime, timedelta, timezone, date
-from typing import List, Optional
+from datetime import UTC, date, datetime, timedelta
 
 import structlog
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func, extract, text
+from sqlalchemy import Date, cast, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_user
-from app.db.models import FatiguePrediction, BehaviourSnapshot, User
+from app.db.models import FatiguePrediction, User
 from app.db.session import get_db
 
 logger = structlog.get_logger(__name__)
@@ -30,8 +29,8 @@ async def get_summary(
     db: AsyncSession = Depends(get_db),
 ):
     """Returns key statistics for the current user's dashboard."""
-    now = datetime.now(timezone.utc)
-    today_start = datetime.combine(now.date(), datetime.min.time(), tzinfo=timezone.utc)
+    now = datetime.now(UTC)
+    today_start = datetime.combine(now.date(), datetime.min.time(), tzinfo=UTC)
     week_start = today_start - timedelta(days=7)
 
     # Today's stats
@@ -87,7 +86,7 @@ async def get_summary(
 
 @router.get("/daily", summary="Hourly fatigue trend for today")
 async def get_daily_trend(
-    target_date: Optional[date] = Query(
+    target_date: date | None = Query(
         default=None, description="Date (YYYY-MM-DD), defaults to today"
     ),
     current_user: User = Depends(get_current_user),
@@ -95,9 +94,9 @@ async def get_daily_trend(
 ):
     """Returns hourly average fatigue scores for the specified date."""
     if target_date is None:
-        target_date = datetime.now(timezone.utc).date()
+        target_date = datetime.now(UTC).date()
 
-    day_start = datetime.combine(target_date, datetime.min.time(), tzinfo=timezone.utc)
+    day_start = datetime.combine(target_date, datetime.min.time(), tzinfo=UTC)
     day_end = day_start + timedelta(days=1)
 
     result = await db.execute(
@@ -135,12 +134,12 @@ async def get_weekly_trend(
     db: AsyncSession = Depends(get_db),
 ):
     """Returns daily average fatigue scores for the past 7 days."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     week_start = now - timedelta(days=7)
 
     result = await db.execute(
         select(
-            func.date(FatiguePrediction.predicted_at).label("day"),
+            cast(FatiguePrediction.predicted_at, Date).label("day"),
             func.avg(FatiguePrediction.fatigue_score).label("avg_score"),
             func.max(FatiguePrediction.fatigue_score).label("max_score"),
             func.count(FatiguePrediction.id).label("count"),
@@ -175,12 +174,12 @@ async def get_heatmap(
     db: AsyncSession = Depends(get_db),
 ):
     """Returns a 24x7 heatmap of average fatigue scores."""
-    start = datetime.now(timezone.utc) - timedelta(days=days)
+    start = datetime.now(UTC) - timedelta(days=days)
 
     result = await db.execute(
         select(
             extract("hour", FatiguePrediction.predicted_at).label("hour"),
-            extract("dow", FatiguePrediction.predicted_at).label("day_of_week"),
+            extract('dow', FatiguePrediction.predicted_at).label("day_of_week"),
             func.avg(FatiguePrediction.fatigue_score).label("avg_score"),
         )
         .where(

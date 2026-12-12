@@ -7,15 +7,15 @@ Aggregates all endpoint routers under /api/v1/.
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    admin,
+    analytics,
     auth,
     behaviour,
-    analytics,
+    notifications,
     predictions,
     recommendations,
-    notifications,
-    users,
-    admin,
     sessions,
+    users,
 )
 
 api_router = APIRouter()

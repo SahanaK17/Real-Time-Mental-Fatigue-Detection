@@ -31,6 +31,7 @@ const CustomTooltip = ({ active, payload, label, type }: any) => {
   );
 };
 
+
 export function FatigueTrendChart({ data, type, height = 200 }: FatigueTrendChartProps) {
   if (!data || data.length === 0) {
     return (
@@ -40,13 +41,26 @@ export function FatigueTrendChart({ data, type, height = 200 }: FatigueTrendChar
     );
   }
 
-  const xKey = type === 'hourly' ? 'hour' : 'date';
-  const xFormatter = (val: any) =>
-    type === 'hourly' ? `${val}:00` : new Date(val).toLocaleDateString('en', { weekday: 'short' });
+  const chartData = data.map((point) => ({
+    label:
+      type === 'hourly'
+        ? (point as HourlyPoint).hour
+        : (point as DailyPoint).date,
+    avg_fatigue_score: point.avg_fatigue_score,
+    max_fatigue_score:
+      type === 'daily'
+        ? (point as DailyPoint).max_fatigue_score
+        : undefined,
+  }));
+
+  const xFormatter = (val: string | number) =>
+    type === 'hourly'
+      ? `${val}:00`
+      : new Date(val).toLocaleDateString('en', { weekday: 'short' });
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+      <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
         <defs>
           <linearGradient id="fatigueGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
@@ -57,54 +71,25 @@ export function FatigueTrendChart({ data, type, height = 200 }: FatigueTrendChar
             <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
           </linearGradient>
         </defs>
-
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-
-        <XAxis
-          dataKey={xKey}
-          tickFormatter={xFormatter}
-          tick={{ fontSize: 10, fill: '#6b7280' }}
-          axisLine={false}
-          tickLine={false}
-        />
-
-        <YAxis
-          domain={[0, 1]}
-          tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
-          tick={{ fontSize: 10, fill: '#6b7280' }}
-          axisLine={false}
-          tickLine={false}
-        />
-
+        <XAxis dataKey="label" tickFormatter={xFormatter} />
+        <YAxis domain={[0, 1]} />
         <Tooltip content={<CustomTooltip type={type} />} />
-
-        {/* Alert threshold line */}
-        <ReferenceLine
-          y={0.7}
-          stroke="rgba(249,115,22,0.4)"
-          strokeDasharray="3 3"
-          label={{ value: 'Alert', position: 'right', fontSize: 9, fill: '#f97316' }}
-        />
-
+        <ReferenceLine y={0.7} />
         <Area
           type="monotone"
           dataKey="avg_fatigue_score"
           stroke="#06b6d4"
-          strokeWidth={2}
           fill="url(#fatigueGrad)"
-          dot={false}
-          activeDot={{ r: 4, fill: '#06b6d4', strokeWidth: 0 }}
+          strokeWidth={2}
         />
-
         {type === 'daily' && (
           <Area
             type="monotone"
             dataKey="max_fatigue_score"
             stroke="#f97316"
-            strokeWidth={1.5}
-            strokeDasharray="4 2"
             fill="url(#maxGrad)"
-            dot={false}
+            strokeWidth={2}
           />
         )}
       </AreaChart>

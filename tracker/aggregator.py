@@ -55,7 +55,7 @@ class FeatureWindow:
     time_of_day_hour: float = 0.0
 
     def to_dict(self) -> dict:
-        """Convert to dict for API transmission."""
+        """Convert to dict for API transmission, including engineered per‑minute fields required by the ML model."""
         return {
             "typing_speed_wpm": round(self.typing_speed_wpm, 3),
             "typing_speed_cpm": round(self.typing_speed_cpm, 3),
@@ -81,6 +81,9 @@ class FeatureWindow:
             "total_idle_time_s": round(self.total_idle_time_s, 3),
             "session_elapsed_s": self.session_elapsed_s,
             "time_of_day_hour": round(self.time_of_day_hour, 3),
+            # engineered per‑minute fields expected by trained model
+            "backspace_count_per_min": self.backspace_count * 60,
+            "total_keystrokes_per_min": self.total_keystrokes * 60,
         }
 
 

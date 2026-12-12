@@ -6,15 +6,14 @@ triggers recommendations, and sends notifications.
 """
 
 import asyncio
-from typing import Optional
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     BehaviourSnapshot,
-    FatiguePrediction,
     FatigueLevel,
+    FatiguePrediction,
     Recommendation,
     TrackerSession,
     User,
@@ -33,7 +32,7 @@ class PredictionService:
         user: User,
         session: TrackerSession,
         db: AsyncSession,
-    ) -> Optional[FatiguePrediction]:
+    ) -> FatiguePrediction | None:
         """
         Run inference on a behaviour snapshot, persist results,
         and optionally generate recommendations.
@@ -131,7 +130,7 @@ class PredictionService:
 
     def _generate_recommendation(
         self, prediction: FatiguePrediction, result: dict
-    ) -> Optional[Recommendation]:
+    ) -> Recommendation | None:
         """Select the most appropriate recommendation based on fatigue level and top features."""
         score = result["fatigue_score"]
         top_features = result.get("top_features", [])
@@ -205,8 +204,8 @@ class PredictionService:
         self, user: User, result: dict, db: AsyncSession
     ) -> None:
         """Create a high-risk notification for admin review."""
-        from app.db.models import Notification, NotificationType, NotificationChannel
-        from datetime import datetime, timezone
+
+        from app.db.models import Notification, NotificationChannel, NotificationType
 
         notification = Notification(
             user_id=user.id,

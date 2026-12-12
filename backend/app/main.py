@@ -10,11 +10,11 @@ Production-grade FastAPI app with:
 - Lifespan management (DB + Redis connections)
 """
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 import structlog
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -23,13 +23,14 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
-from app.core.config import settings
-from app.core.logging_config import setup_logging
-from app.core.exceptions import setup_exception_handlers
-from app.db.session import engine, AsyncSessionLocal
-from app.db.base import Base
-from app.core.redis_client import redis_client
 from app.api.v1.router import api_router
+from app.core.config import settings
+from app.core.exceptions import setup_exception_handlers
+from app.core.logging_config import setup_logging
+from app.core.redis_client import redis_client
+from app.core.security import decode_access_token
+from app.db.base import Base
+from app.db.session import AsyncSessionLocal, engine
 from app.websocket.manager import ws_manager
 
 # Setup structured logging
@@ -59,7 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         await asyncio.wait_for(redis_client.ping(), timeout=1.0)
         logger.info("Redis connection established")
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning("Redis connection timed out, caching disabled")
     except Exception as e:
         logger.warning("Redis connection failed, caching disabled", error=str(e))
@@ -73,8 +74,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as e:
         logger.warning("ML model not found — using fallback", error=str(e))
 
+    # Start Redis Pub/Sub listener for WebSocket broadcasts
+    listener_task = asyncio.create_task(ws_manager.start_redis_listener())
     logger.info("Application startup complete")
     yield
+    # Cleanup on shutdown
+    listener_task.cancel()
+    try:
+        await listener_task
+    except asyncio.CancelledError:
+        logger.info("WebSocket Redis listener cancelled")
 
     # Cleanup
     logger.info("Shutting down application...")
@@ -223,8 +232,6 @@ app = create_application()
 
 
 # WebSocket endpoint (registered at app level for simplicity)
-from fastapi import WebSocket, WebSocketDisconnect
-from app.core.security import decode_access_token
 
 
 @app.websocket("/ws/{user_id}")

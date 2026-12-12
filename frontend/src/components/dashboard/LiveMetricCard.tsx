@@ -51,8 +51,7 @@ export function LiveMetricCard({
   value,
   subtitle,
   icon: Icon,
-  color = 'cyan',
-  trend,
+   color = 'cyan',
 }: LiveMetricCardProps) {
   const colors = colorMap[color];
 

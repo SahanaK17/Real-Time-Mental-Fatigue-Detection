@@ -5,9 +5,9 @@ Async Redis client using redis-py with connection pooling.
 Used for caching, session storage, and Pub/Sub.
 """
 
-import structlog
-from typing import Optional, Any
+
 import redis.asyncio as aioredis
+import structlog
 from redis.asyncio import ConnectionPool
 
 from app.core.config import settings
@@ -22,8 +22,8 @@ class RedisClient:
     """
 
     def __init__(self):
-        self._pool: Optional[ConnectionPool] = None
-        self._client: Optional[aioredis.Redis] = None
+        self._pool: ConnectionPool | None = None
+        self._client: aioredis.Redis | None = None
         self._is_enabled: bool = True
 
     async def connect(self) -> None:
@@ -73,7 +73,7 @@ class RedisClient:
 
     # ── Cache Operations ──────────────────────────────────
 
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         """Get a cached value."""
         if not self._is_enabled:
             return None
@@ -164,7 +164,7 @@ class RedisClient:
         except Exception:
             return 0
 
-    async def hget(self, name: str, key: str) -> Optional[str]:
+    async def hget(self, name: str, key: str) -> str | None:
         """Get a hash field."""
         if not self._is_enabled:
             return None
@@ -233,7 +233,7 @@ class RedisClient:
             expire=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         )
 
-    async def get_cached_session(self, user_id: str) -> Optional[dict]:
+    async def get_cached_session(self, user_id: str) -> dict | None:
         """Get cached user session."""
         import json
 
@@ -242,7 +242,6 @@ class RedisClient:
 
 
 # Optional type hint
-from typing import Optional
 
 # Singleton instance
 redis_client = RedisClient()

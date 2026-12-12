@@ -2,8 +2,9 @@
  * Dashboard Page — Live fatigue monitoring with real-time charts
  * The primary view for employees monitoring their mental state.
  */
+import type { FatigueLevel } from '@/types';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 import { analyticsApi } from '@/api/client';
 import { useFatigueStore } from '@/store/fatigueStore';
 import { useAuthStore } from '@/store/authStore';
@@ -14,12 +15,13 @@ import { ExplainabilityPanel } from '@/components/dashboard/ExplainabilityPanel'
 import { RecommendationCard } from '@/components/dashboard/RecommendationCard';
 import { FATIGUE_LEVELS } from '@/types';
 import {
-  Keyboard, Mouse, AlertTriangle, Timer,
-  TrendingUp, TrendingDown, Activity, Zap,
-} from 'lucide-react';
-import { recommendationsApi } from '@/api/client';
+  AlertTriangle,
+  TrendingUp,
+  Activity,
+  Zap,
+} from 'lucide-react';import { recommendationsApi } from '@/api/client';
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -27,7 +29,7 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { type: 'spring', damping: 20 } },
 };
@@ -35,7 +37,6 @@ const itemVariants = {
 export function DashboardPage() {
   const { user } = useAuthStore();
   const liveData = useFatigueStore((s) => s.liveData);
-  const history = useFatigueStore((s) => s.history);
 
   const { data: summary, isLoading: summaryLoading } = useQuery({
     queryKey: ['analytics-summary'],
@@ -45,7 +46,7 @@ export function DashboardPage() {
 
   const { data: daily } = useQuery({
     queryKey: ['analytics-daily'],
-    queryFn: analyticsApi.getDaily,
+    queryFn: () => analyticsApi.getDaily(),
     refetchInterval: 60_000,
   });
 
@@ -56,15 +57,10 @@ export function DashboardPage() {
   });
 
   const currentScore = liveData?.fatigueScore ?? summary?.current?.fatigue_score ?? 0;
-  const currentLevel = liveData?.fatigueLevel ?? summary?.current?.fatigue_level ?? 'alert';
+  const currentLevel: FatigueLevel = liveData?.fatigueLevel ?? summary?.current?.fatigue_level ?? 'alert';
   const levelInfo = FATIGUE_LEVELS[currentLevel] ?? FATIGUE_LEVELS.alert;
   const topFeatures = liveData?.topFeatures ?? summary?.current?.top_features ?? [];
 
-  // Build mini live chart from WS history
-  const liveChartData = history.slice(0, 60).reverse().map((d, i) => ({
-    t: i,
-    score: d.fatigueScore,
-  }));
 
   const getGreeting = () => {
     const hour = new Date().getHours();

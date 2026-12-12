@@ -38,7 +38,7 @@ LABEL description="React frontend served via Nginx"
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Copy Nginx config
-COPY ../docker/nginx.conf /etc/nginx/nginx.conf
+COPY nginx.conf /etc/nginx/nginx.conf
 
 # Create non-root nginx user directories
 RUN chown -R nginx:nginx /usr/share/nginx/html && \

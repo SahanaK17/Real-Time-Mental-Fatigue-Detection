@@ -6,7 +6,6 @@ Provides type safety, validation, and defaults.
 """
 
 from functools import lru_cache
-from typing import List, Optional
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,7 +38,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
 
     @property
-    def CORS_ORIGINS_LIST(self) -> List[str]:
+    def CORS_ORIGINS_LIST(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
 
     # ── Database ──────────────────────────────────────────
@@ -48,7 +47,7 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "mental_fatigue_db"
     POSTGRES_USER: str = "mf_user"
     POSTGRES_PASSWORD: str = "mf_secure_password_change_me"
-    DATABASE_URL: Optional[str] = None
+    DATABASE_URL: str | None = None
     DATABASE_POOL_SIZE: int = 10
     DATABASE_MAX_OVERFLOW: int = 20
 
@@ -69,9 +68,9 @@ class Settings(BaseSettings):
     # ── Redis ─────────────────────────────────────────────
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
-    REDIS_PASSWORD: Optional[str] = None
+    REDIS_PASSWORD: str | None = None
     REDIS_DB: int = 0
-    REDIS_URL: Optional[str] = None
+    REDIS_URL: str | None = None
 
     @model_validator(mode="after")
     def assemble_redis_url(self) -> "Settings":
@@ -98,8 +97,8 @@ class Settings(BaseSettings):
     # ── Email ─────────────────────────────────────────────
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587
-    SMTP_USER: Optional[str] = None
-    SMTP_PASSWORD: Optional[str] = None
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
     SMTP_FROM_NAME: str = "Mental Fatigue Detector"
     SMTP_FROM_EMAIL: str = "noreply@mentalfatigue.app"
     EMAIL_ALERTS_ENABLED: bool = False
@@ -134,7 +133,7 @@ class Settings(BaseSettings):
         return self.APP_ENV == "production"
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Return cached settings instance."""
     return Settings()

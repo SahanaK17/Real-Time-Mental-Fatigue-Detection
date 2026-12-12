@@ -11,7 +11,10 @@ import { Calendar, TrendingUp, BarChart3 } from 'lucide-react';
 export function AnalyticsPage() {
   const { data: weekly } = useQuery({ queryKey: ['weekly'], queryFn: analyticsApi.getWeekly });
   const { data: heatmap } = useQuery({ queryKey: ['heatmap'], queryFn: () => analyticsApi.getHeatmap(30) });
-  const { data: daily } = useQuery({ queryKey: ['daily'], queryFn: analyticsApi.getDaily });
+  const { data: daily } = useQuery({
+  queryKey: ['daily'],
+  queryFn: () => analyticsApi.getDaily(),
+});
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 max-w-7xl mx-auto">

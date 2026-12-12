@@ -9,40 +9,48 @@ import asyncio
 import json
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import structlog
 
+from app.core.config import settings
+
 logger = structlog.get_logger(__name__)
 
 # Feature names in exact order expected by the model
-FEATURE_NAMES = [
-    "typing_speed_wpm",
-    "typing_speed_cpm",
-    "key_hold_time_ms",
-    "flight_time_ms",
-    "backspace_count",
-    "error_rate",
-    "idle_time_keyboard_s",
-    "typing_burst_score",
-    "typing_rhythm_variance",
-    "total_keystrokes",
-    "mouse_speed_px_s",
-    "mouse_acceleration",
-    "mouse_distance_px",
-    "click_frequency",
-    "double_click_count",
-    "drag_count",
-    "scroll_speed",
-    "scroll_distance",
-    "idle_time_mouse_s",
-    "direction_changes",
-    "hover_duration_ms",
-    "total_idle_time_s",
-    "session_elapsed_s",
-    "time_of_day_hour",
-]
+_feature_path = Path(settings.ML_FEATURE_NAMES_PATH)
+if _feature_path.exists():
+    with open(_feature_path) as f:
+        FEATURE_NAMES = json.load(f)
+else:
+    logger.warning("Feature names file not found; falling back to hardcoded list.")
+    FEATURE_NAMES = [
+        "typing_speed_wpm",
+        "typing_speed_cpm",
+        "key_hold_time_ms",
+        "flight_time_ms",
+        "backspace_count",
+        "error_rate",
+        "idle_time_keyboard_s",
+        "typing_burst_score",
+        "typing_rhythm_variance",
+        "total_keystrokes",
+        "mouse_speed_px_s",
+        "mouse_acceleration",
+        "mouse_distance_px",
+        "click_frequency",
+        "double_click_count",
+        "drag_count",
+        "scroll_speed",
+        "scroll_distance",
+        "idle_time_mouse_s",
+        "direction_changes",
+        "hover_duration_ms",
+        "total_idle_time_s",
+        "session_elapsed_s",
+        "time_of_day_hour",
+    ]
 
 FATIGUE_LEVEL_MAP = {
     (0.0, 0.25): "alert",
@@ -72,15 +80,15 @@ class ModelRegistry:
         self._model = None
         self._scaler = None
         self._explainer = None
-        self._feature_names: List[str] = FEATURE_NAMES
+        self._feature_names: list[str] = FEATURE_NAMES
         self._model_name: str = "unknown"
         self._model_version: str = "1.0.0"
         self.is_loaded: bool = False
 
     async def load(self) -> None:
         """Load model artifacts from disk."""
+
         from app.core.config import settings
-        import joblib
 
         model_path = Path(settings.ML_MODEL_PATH)
         scaler_path = Path(settings.ML_SCALER_PATH)
@@ -124,7 +132,7 @@ class ModelRegistry:
         scaler = joblib.load(scaler_path) if os.path.exists(scaler_path) else None
         return model, scaler
 
-    def predict(self, features: Dict[str, float]) -> Optional[Dict[str, Any]]:
+    def predict(self, features: dict[str, float]) -> dict[str, Any] | None:
         """
         Run synchronous inference. Returns prediction dict or None.
 
@@ -173,8 +181,9 @@ class ModelRegistry:
                         vals = shap_vals[0]
 
                     shap_values = {
-                        name: round(float(val), 6) for name, val in zip(self._feature_names, vals)
-                    }
+    name: round(float(val), 6)
+    for name, val in zip(self._feature_names, vals, strict=True)
+}
 
                     # Top 5 most impactful features (by abs SHAP value)
                     sorted_features = sorted(
@@ -207,7 +216,7 @@ class ModelRegistry:
             logger.error("Inference error", error=str(e))
             return self._fallback_prediction(features)
 
-    def _fallback_prediction(self, features: Dict[str, float]) -> Dict[str, Any]:
+    def _fallback_prediction(self, features: dict[str, float]) -> dict[str, Any]:
         """
         Rule-based fallback when ML model is not loaded.
         Uses heuristic scoring from key behavioral signals.

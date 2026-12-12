@@ -1,13 +1,16 @@
 """Recommendations, Analytics, Admin, Notifications, Users endpoint stubs."""
 
 # recommendations.py
-from fastapi import APIRouter, Depends
-from app.core.dependencies import get_current_user
-from app.db.models import User, Recommendation
-from app.db.session import get_db
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
+from datetime import UTC
+
 import structlog
+from fastapi import APIRouter, Depends
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import get_current_user
+from app.db.models import Recommendation, User
+from app.db.session import get_db
 
 logger = structlog.get_logger(__name__)
 router = APIRouter()
@@ -22,8 +25,8 @@ async def get_recommendations(
         select(Recommendation)
         .where(
             Recommendation.user_id == current_user.id,
-            Recommendation.is_dismissed == False,
-            Recommendation.is_completed == False,
+            Recommendation.is_dismissed.is_(False),
+            Recommendation.is_completed.is_(False),
         )
         .order_by(desc(Recommendation.created_at))
         .limit(5)
@@ -50,7 +53,7 @@ async def dismiss_recommendation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     result = await db.execute(
         select(Recommendation).where(
@@ -61,7 +64,7 @@ async def dismiss_recommendation(
     rec = result.scalar_one_or_none()
     if rec:
         rec.is_dismissed = True
-        rec.dismissed_at = datetime.now(timezone.utc)
+        rec.dismissed_at = datetime.now(UTC)
         await db.commit()
     return {"message": "Dismissed"}
 
@@ -72,7 +75,7 @@ async def complete_recommendation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     result = await db.execute(
         select(Recommendation).where(
@@ -83,6 +86,6 @@ async def complete_recommendation(
     rec = result.scalar_one_or_none()
     if rec:
         rec.is_completed = True
-        rec.completed_at = datetime.now(timezone.utc)
+        rec.completed_at = datetime.now(UTC)
         await db.commit()
     return {"message": "Completed"}

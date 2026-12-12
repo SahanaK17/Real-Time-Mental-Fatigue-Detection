@@ -1,13 +1,12 @@
 /** Recommendations Page */
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { recommendationsApi } from '@/api/client';
 import { RecommendationCard } from '@/components/dashboard/RecommendationCard';
 import { Lightbulb, CheckCircle2 } from 'lucide-react';
 
 export function RecommendationsPage() {
-  const qc = useQueryClient();
-  const { data: recs, isLoading } = useQuery({
+    const { data: recs, isLoading } = useQuery({
     queryKey: ['recommendations'],
     queryFn: recommendationsApi.getActive,
     refetchInterval: 30_000,

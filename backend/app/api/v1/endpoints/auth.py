@@ -10,11 +10,10 @@ POST /auth/forgot-password — Send password reset email
 POST /auth/reset-password  — Reset password with token
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,7 +50,7 @@ router = APIRouter()
 
 async def _log_audit(
     db: AsyncSession,
-    user_id: Optional[str],
+    user_id: str | None,
     action: str,
     request: Request,
     success: bool = True,
@@ -135,8 +134,8 @@ async def signup(
     summary="Authenticate and receive JWT tokens",
 )
 async def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
-    request: Request = None,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -170,7 +169,7 @@ async def login(
     refresh_token = create_refresh_token(str(user.id))
 
     # Update last login
-    user.last_login = datetime.now(timezone.utc)
+    user.last_login = datetime.now(UTC)
     await _log_audit(db, str(user.id), "login", request, success=True)
     await db.commit()
 
